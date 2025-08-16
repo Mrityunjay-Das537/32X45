@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Custom 32-Hour Clock</title>
+  <style>
+    :root {
+      --bg1: #0f2027;
+      --bg2: #203a43;
+      --bg3: #2c5364;
+      --card-bg: #1b1e23;
+      --border: #444;
+      --num12: #4dabf7; /* color for 1–12 */
+      --num4: #ff6b6b;  /* color for 1–4 */
+      --hour-col: #fff;
+      --min-col: #4dd0e1;
+      --sec-col: #e74c3c;
+    }
+
+    html,body {
+      height:100%;
+      margin:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg3));
+      font-family: Inter, system-ui, Arial, sans-serif;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 30px 40px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:25px;
+    }
+
+    .clock {
+      width:350px;
+      height:350px;
+      border-radius:50%;
+      border:6px solid var(--border);
+      background:#111;
+      position:relative;
+      box-shadow: inset 0 0 12px rgba(255,255,255,0.08);
+    }
+
+    .number {
+      position:absolute;
+      transform: translate(-50%,-50%);
+      font-weight:600;
+      font-size:18px;
+      user-select:none;
+    }
+
+    .hand {
+      position:absolute;
+      left:50%;
+      top:50%;
+      transform-origin: 50% 100%;
+      transform: translate(-50%,-100%) rotate(0deg);
+      border-radius:4px;
+      will-change:transform;
+    }
+
+    .hand.hour {
+      width:6px;
+      height:90px;
+      background:var(--hour-col);
+      z-index:4;
+    }
+    .hand.minute {
+      width:4px;
+      height:120px;
+      background:var(--min-col);
+      z-index:3;
+      transition: transform 0.08s linear;
+    }
+    .hand.second {
+      width:2px;
+      height:140px;
+      background:var(--sec-col);
+      z-index:2;
+      transition: transform 0.06s linear;
+    }
+
+    .center-dot {
+      position:absolute;
+      width:14px;
+      height:14px;
+      background:#fff;
+      border-radius:50%;
+      left:50%;
+      top:50%;
+      transform:translate(-50%,-50%);
+      z-index:5;
+    }
+
+    .digital {
+      font-family: "Courier New", monospace;
+      font-size:38px;    /* bigger digital time */
+      font-weight:700;
+      color:#fff;
+      letter-spacing:2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="clock" id="clock">
+      <div class="hand hour" id="hourHand"></div>
+      <div class="hand minute" id="minuteHand"></div>
+      <div class="hand second" id="secondHand"></div>
+      <div class="center-dot"></div>
+    </div>
+    <div class="digital" id="digitalTime">--:--:--</div>
+  </div>
+
+  <script>
+    const clock = document.getElementById('clock');
+    const W = 350, H = 350, CX = W/2, CY = H/2, RAD = 140;
+
+    const faceNumbers = [];
+    for(let i=1;i<=12;i++) faceNumbers.push(i);
+    for(let i=1;i<=4;i++) faceNumbers.push(i);
+
+    for (let i=0;i<16;i++){
+      const el=document.createElement('div');
+      el.className='number';
+      el.textContent=faceNumbers[i];
+      el.style.color=(i<12)?'#4dabf7':'#ff6b6b';
+      const angleDeg=(i*(360/16))-90;
+      const rad=angleDeg*Math.PI/180;
+      const x=CX+RAD*Math.cos(rad);
+      const y=CY+RAD*Math.sin(rad);
+      el.style.left=`${x}px`; el.style.top=`${y}px`;
+      clock.appendChild(el);
+    }
+
+    const hourSeq32=[1,2,3,4,5,6,7,8,9,10,11,12,1,2,3,4,1,2,3,4,5,6,7,8,9,10,11,12,1,2,3,4];
+
+    const hourHand=document.getElementById('hourHand');
+    const minuteHand=document.getElementById('minuteHand');
+    const secondHand=document.getElementById('secondHand');
+    const digital=document.getElementById('digitalTime');
+    function pad(n){return String(n).padStart(2,'0');}
+
+    function updateClock(){
+      const now=new Date();
+      const totalRealMinutes=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+      const totalCustomHours=totalRealMinutes/45;
+      const customHourIndex=Math.floor(totalCustomHours)%32;
+      const customMinutes=Math.floor(totalRealMinutes%45);
+      const customSeconds=now.getSeconds();
+      const displayHour=hourSeq32[customHourIndex];
+
+      digital.textContent=`${displayHour}:${pad(customMinutes)}:${pad(customSeconds)}`;
+
+      const hourAngle=totalCustomHours*(360/16);
+      const minuteAngle=((totalRealMinutes%45)+(now.getSeconds()/60))/45*360;
+      const secondAngle=(customSeconds/60)*360;
+
+      hourHand.style.transform=`translate(-50%,-100%) rotate(${hourAngle}deg)`;
+      minuteHand.style.transform=`translate(-50%,-100%) rotate(${minuteAngle}deg)`;
+      secondHand.style.transform=`translate(-50%,-100%) rotate(${secondAngle}deg)`;
+    }
+    updateClock();
+    setInterval(updateClock,250);
+  </script>
+</body>
+</html>
